@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fox Pro Timer</title>
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<!-- Digital 7 Font -->
+<link href="https://fonts.cdnfonts.com/css/digital-7-mono" rel="stylesheet">
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',system-ui,sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background:radial-gradient(circle at 30% 20%, #1b1e2f, #0a0c18);
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:2rem;
+    padding:1.5rem;
+}
+
+/* ===== بطاقة التايمر ===== */
+.timer-card{
+    width:min(750px,85vw);
+    min-width:320px;
+    min-height:180px;
+    resize:both;
+    overflow:auto;
+    border-radius:35px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    /* border:2px solid rgba(59, 14, 184, 0.3);
+    box-shadow:0 25px 45px -10px #000,0 0 40px #071de6; */
+    transition:0.3s;
+}
+
+/* ===== الخلفيات ===== */
+/* .fox-theme-1{ background:linear-gradient(145deg,#0f2027,#203a43,#2c5364);}
+.fox-theme-2{ background:linear-gradient(145deg,#20002c,#382044,#5b2c48);}
+.fox-theme-3{ background:linear-gradient(145deg,#1d2b3a,#1e3b4f,#2f4f5b);}
+.fox-theme-4{ background:linear-gradient(145deg,#2b1e2e,#3a2638,#522e42);}
+.fox-theme-5{ background:linear-gradient(145deg,#162b32,#1e3f46,#235347);}
+.fox-theme-6{ background:radial-gradient(circle at 30% 40%,#2c3e50,#1a2634);} */
+
+/* ===== Classic Style ===== */
+.classic-style{
+    font-size:clamp(3rem,14vw,7rem);
+    font-weight:700;
+    color:#ffffff;
+    text-shadow:0 0 8px cyan,0 0 30px blue;
+  
+    padding:0.3em 0.6em;
+    border-radius:20px;
+}
+
+/* ===== LED 7-Segment Style ===== */
+.led-style{
+    font-family:'Digital-7 Mono', monospace;
+    font-size:clamp(3.5rem,16vw,9rem);
+    letter-spacing:8px;
+    color:#e6e6e6;
+    text-shadow:
+        0 0 8px rgba(255,255,255,0.6),
+        0 0 20px rgba(255,255,255,0.4);
+    background:linear-gradient(145deg,#2c2f33,#1f2226);
+    padding:0.25em 0.6em;
+    border-radius:20px;
+    border:1px solid rgba(255,255,255,0.15);
+    box-shadow:
+        inset 0 0 20px rgba(0,0,0,0.6),
+        0 10px 30px rgba(0,0,0,0.8);
+}
+
+/* ===== لوحة التحكم ===== */
+.control-panel{
+    background:rgba(10,8,18,0.9);
+    border:1px solid rgba(50, 13, 216, 0.5);
+    border-radius:70px;
+    padding:1rem 2rem;
+    display:flex;
+    flex-wrap:wrap;
+    gap:1rem;
+    justify-content:center;
+}
+
+.control-panel button{
+    width:55px;
+    height:55px;
+    border:none;
+    border-radius:40px;
+    background:#221c2c;
+    border:2px solid #3341ff;
+    color:white;
+    font-size:1.4rem;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.control-panel button:hover{
+    background:#3b5fff;
+    transform:translateY(-4px);
+}
+</style>
+</head>
+<body>
+
+<!-- التايمر -->
+<div class="timer-card fox-theme-1" id="timerFrame">
+    <div class="classic-style" id="timerDisplay">00:05:00</div>
+</div>
+
+<!-- لوحة التحكم -->
+<div class="control-panel">
+
+    <button onclick="startTimer()" title="تشغيل">
+        <i class="fa-solid fa-play"></i>
+    </button>
+
+    <button onclick="pauseTimer()" title="إيقاف مؤقت">
+        <i class="fa-solid fa-pause"></i>
+    </button>
+
+    <button onclick="endTimer()" title="إيقاف كامل">
+        <i class="fa-solid fa-stop"></i>
+    </button>
+
+    <button onclick="resetFive()" title="Reset 5 دقائق">
+        <i class="fa-solid fa-rotate-right"></i>
+    </button>
+
+    <button onclick="addMinute()" title="+1 دقيقة">
+        <i class="fa-solid fa-plus"></i>
+    </button>
+
+    <button onclick="minusMinute()" title="-1 دقيقة">
+        <i class="fa-solid fa-minus"></i>
+    </button>
+
+    <button onclick="nextTheme()" title="تغيير الخلفية">
+        <i class="fa-solid fa-paint-roller"></i>
+    </button>
+
+    <!-- زر التحويل Classic / LED -->
+    <button onclick="toggleMode()" title="Classic / LED">
+        <i class="fa-solid fa-lightbulb"></i>
+    </button>
+
+</div>
+
+<script>
+let totalSeconds = 300;
+let interval = null;
+let currentThemeIndex = 0;
+
+const timerDisplay = document.getElementById('timerDisplay');
+const timerCard = document.getElementById('timerFrame');
+
+const themeClasses = [
+'fox-theme-1','fox-theme-2','fox-theme-3',
+'fox-theme-4','fox-theme-5','fox-theme-6'
+];
+
+function updateDisplay(){
+    const h = Math.floor(totalSeconds/3600);
+    const m = Math.floor((totalSeconds%3600)/60);
+    const s = totalSeconds%60;
+
+    timerDisplay.innerText =
+        `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function startTimer(){
+    if(interval) clearInterval(interval);
+    interval = setInterval(()=>{
+        if(totalSeconds>0){
+            totalSeconds--;
+            updateDisplay();
+        }
+    },1000);
+}
+
+function pauseTimer(){
+    clearInterval(interval);
+}
+
+function endTimer(){
+    clearInterval(interval);
+    totalSeconds=0;
+    updateDisplay();
+}
+
+function resetFive(){
+    clearInterval(interval);
+    totalSeconds=300;
+    updateDisplay();
+}
+
+function addMinute(){
+    totalSeconds+=60;
+    updateDisplay();
+}
+
+function minusMinute(){
+    totalSeconds=Math.max(0,totalSeconds-60);
+    updateDisplay();
+}
+
+function nextTheme(){
+    themeClasses.forEach(cls=>timerCard.classList.remove(cls));
+    currentThemeIndex=(currentThemeIndex+1)%themeClasses.length;
+    timerCard.classList.add(themeClasses[currentThemeIndex]);
+}
+
+/* التحويل بين Classic و LED */
+function toggleMode(){
+    if(timerDisplay.classList.contains('led-style')){
+        timerDisplay.classList.remove('led-style');
+        timerDisplay.classList.add('classic-style');
+    }else{
+        timerDisplay.classList.remove('classic-style');
+        timerDisplay.classList.add('led-style');
+    }
+}
+
+updateDisplay();
+</script>
+
+</body>
+</html>
